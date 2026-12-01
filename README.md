@@ -27,38 +27,42 @@ docs/
   06-核心记忆.md                        项目核心记忆（铁律、坑、结论）
   07-经验与坑.md                        ★ 训练/评测/运维经验教训（避免重复踩坑）
   08-资产清单.md                        权重/视频/证据的 SHA256 清单
+  SETUP.md                              ★ 新服务器环境搭建（Isaac Lab / MuJoCo / rsl_rl 版本）
   deploy-contract/                      部署合同（观测/动作/入口/已知缺口/验收盲区）
+runtime/                                ★ 自带可运行的训练+评测依赖（代码、MJCF+网格、地形 XML、验收器）
 assets/
   weights/v52b_0-25/                    交付权重（onnx + export.json + model_25.pt + train_config.json + rc_min*）
   weights/v52b_25-50/                   姿态最接近官方的会爬权重（同上）
   evidence/posture-tradeoff/            ★ 姿态对比原始证据（SUMMARY.md + 各 run 的 step_diag/rc_min/process/climb_stats）
-  evidence/posture-tradeoff/posture-stair-L40/   姿态优先线 step_diag（0.077/0.103/0.130 m 档）
-  evidence/posture-tradeoff/posture-stair-4k/    姿态优先线 4090 版（含 0.157 m 档）
-  evidence/posture-tradeoff/hipcalf-anneal-0-10/ 10-iter 退火块0 证据
-  evidence/posture-tradeoff/v52b_*/              三个会爬块的姿态/过程证据
 source/
-  scripts/                              训练 launcher、环境/训练源码、评测脚本
+  scripts/                              训练 launcher、环境/训练源码、评测脚本（与 runtime/ 有重叠，保留作参考）
 videos/                                 关键场景视频（climb_up / full_course / 姿态对比）
 ```
 
 ## 3. 60 秒上手
 
+> 新服务器建议先按 `docs/SETUP.md` 装环境；`runtime/` 已自带评测所需的代码、MJCF+网格、地形 XML 与验收器。
+
 ### 3.1 仿真评测（L40 口径，必须用 L40 出的 onnx）
 
 ```bash
-cd <workdir>            # 有 mjeval/ 与 mj_strict 的工作目录（见 docs/07）
+cd runtime
 export MUJOCO_GL=egl
 MJ=/root/gpufree-data/mujoco-venv/bin/python
 
+# 一键自检（期望 7/8，输出 VERIFY_OK）
+$MJ -c "print()" >/dev/null; MUJOCO_GL=egl PY=$MJ bash verify_slow.sh
+
 # 慢速口径（主判据，用户 2026-12-01 口径：楼梯/斜坡速度要求不高）
-$MJ mjeval/rc_min_accept.py --onnx assets/weights/v52b_0-25/policy.onnx --out /tmp/rc_slow.json \
+$MJ mjeval/rc_min_accept.py --onnx ../assets/weights/v52b_0-25/policy.onnx --out /tmp/rc_slow.json \
   --climb-vx 0.25 --full-vx 0.25 --phase2-scale 0.6 --climb-budget 60 --full-budget 90
 
 # 快速口径（仅参考）
-$MJ mjeval/rc_min_accept.py --onnx assets/weights/v52b_0-25/policy.onnx --out /tmp/rc_fast.json
+$MJ mjeval/rc_min_accept.py --onnx ../assets/weights/v52b_0-25/policy.onnx --out /tmp/rc_fast.json
 ```
 期望：slow **7/8**、core 4/4、坡道摔 0/8，唯一失败 `climb_then_vy_p02`。
 ⚠️ 评测目录必须与 `policy.onnx` 同放 `export.json`（否则轮速观测口径错误）。
+⚠️ 验收固定在 L40；4090 上同一 onnx 可能多摔 2 个 ramp（机器级差异）。
 
 ### 3.2 训练（分段课程见 docs/02）
 
@@ -95,6 +99,10 @@ export HIM_RSL_PATH=<...>/rsl_rl
 
 ### 6.1 已随仓库上传（可直接核对数值）
 
+- **可运行依赖（`runtime/`）**：机器人 MJCF + 18 个 STL 网格、真实楼梯/60m 地形/走廊场景 XML、
+  验收器（`rc_min_accept.py`）、过程/姿态审计、`step_diag`、`climb_record`/`rank_posture_band`、
+  导出脚本（`export_onnx.py`）、训练环境与入口（`strict_env_flat_multicmd.py`/`train_flat_multicmd.py`）、
+  `contract.py`/`cmdblind.py`；**已做可移植化**（MJCF meshdir 相对化、场景 XML 网格随包、私有评测 OUTDIR）。
 - **权重本体**：每套 `policy.onnx`（部署）+ `model_*.pt`（训练 ckpt）+ **同目录 `train_config.json`**（导出合同所需）；
 - **验收原始结果**：每个权重目录下的 `rc_min.json`（fast）与 `rc_min_slow.json`（slow 主判据，8 场景逐项）；
 - **姿态对比证据**：`assets/evidence/posture-tradeoff/`
@@ -104,6 +112,11 @@ export HIM_RSL_PATH=<...>/rsl_rl
   - `posture-stair-4k/<block>/...`：4090 版四档（含 0.157 m）；
   - `hipcalf-anneal-0-10/...`：10-iter 退火块0（爬楼保住但 band 下降的原始证据）；
 - **视频**：`videos/` 三条（climb_up / full_course / v52b_25-50 对比）。
+
+> **干净环境验证**：把仓库解压到一台新机器（仅 `runtime/` + `assets/weights/`，不依赖旧工作目录），
+> 运行 `cd runtime && PY=<mujoco python> bash verify_slow.sh` 得到
+> `slow PASS 7/8、core 4/4、VERIFY_OK`，8 个场景 x_end 与 L40 记录逐位一致
+> （2.25/6.77/5.94/6.27/6.67/6.50/6.24/5.57）。
 
 ### 6.2 未随仓库上传（体积大，可用命令再生成）
 
