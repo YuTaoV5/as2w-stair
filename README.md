@@ -31,7 +31,11 @@ docs/
 assets/
   weights/v52b_0-25/                    交付权重（onnx + export.json + model_25.pt + train_config.json + rc_min*）
   weights/v52b_25-50/                   姿态最接近官方的会爬权重（同上）
-  evidence/posture-tradeoff/            姿态对比的证据（rc_min、band 数据索引）
+  evidence/posture-tradeoff/            ★ 姿态对比原始证据（SUMMARY.md + 各 run 的 step_diag/rc_min/process/climb_stats）
+  evidence/posture-tradeoff/posture-stair-L40/   姿态优先线 step_diag（0.077/0.103/0.130 m 档）
+  evidence/posture-tradeoff/posture-stair-4k/    姿态优先线 4090 版（含 0.157 m 档）
+  evidence/posture-tradeoff/hipcalf-anneal-0-10/ 10-iter 退火块0 证据
+  evidence/posture-tradeoff/v52b_*/              三个会爬块的姿态/过程证据
 source/
   scripts/                              训练 launcher、环境/训练源码、评测脚本
 videos/                                 关键场景视频（climb_up / full_course / 姿态对比）
@@ -86,3 +90,40 @@ export HIM_RSL_PATH=<...>/rsl_rl
 - 官方步态基准：`01-参考项目/log_ori`（193050 free_walk 楼梯段）→ `docs/03-官方楼梯步态基准.md`
 - 验收脚本：`source/scripts/rc_min_accept.py`（slow 参数化）
 - 部署包：`docs/deploy-contract/`（观测/动作合同、已知缺口、盲区）
+
+## 6. 证据与补全说明（本仓库装了什么、没装什么）
+
+### 6.1 已随仓库上传（可直接核对数值）
+
+- **权重本体**：每套 `policy.onnx`（部署）+ `model_*.pt`（训练 ckpt）+ **同目录 `train_config.json`**（导出合同所需）；
+- **验收原始结果**：每个权重目录下的 `rc_min.json`（fast）与 `rc_min_slow.json`（slow 主判据，8 场景逐项）；
+- **姿态对比证据**：`assets/evidence/posture-tradeoff/`
+  - `SUMMARY.md`：三套会爬权重 + 姿态优先线（4 档高度）+ 退火块0 的结果总表；
+  - `v52b_*/{process_audit,leg_posture,climb_stats}.json`：过程审计、平地腿姿、楼梯回放统计（含关节均值/边距）；
+  - `posture-stair-L40/<block>/{step_diag,rc_min_slow,process_audit}.json`：姿态优先线 0.077/0.103/0.130 m 三档；
+  - `posture-stair-4k/<block>/...`：4090 版四档（含 0.157 m）；
+  - `hipcalf-anneal-0-10/...`：10-iter 退火块0（爬楼保住但 band 下降的原始证据）；
+- **视频**：`videos/` 三条（climb_up / full_course / v52b_25-50 对比）。
+
+### 6.2 未随仓库上传（体积大，可用命令再生成）
+
+| 内容 | 大小/位置 | 再生成命令 |
+|---|---|---|
+| 200 Hz 回放 CSV（climb_200hz） | 每块 ~1.6 MB | `climb_record_ours.py --onnx <onnx> --out <csv> --seconds 20` |
+| 8 场景视频全集 | ~6.6 MB/套 | `$MJ mjeval/rc_min_videos.py --onnx <onnx> --outdir <dir> --climb-vx 0.25 --full-vx 0.25 --phase2-scale 0.6` |
+| 完整训练 run 目录（每块 model+onnx+日志+tfevents） | 每块 ~20 MB | 按 `source/scripts/run_*.sh` 与 `docs/02` 重训，或从 L40 `runs/` 取 |
+| 原始 200Hz 分布/逐帧分析 | 各 run 下 | 由 CSV 重新计算 |
+
+### 6.3 复现顺序建议（新服务器）
+
+1. 用 `assets/weights/v52b_0-25/policy.onnx` + `export.json` 跑 slow 验收，应得 **7/8**（确认环境）；
+2. 用 `assets/evidence/posture-tradeoff/SUMMARY.md` 对照各权重 band/calf/root，确认口径一致；
+3. 读 `docs/02`，按 S1–S5 分段执行下阶段训练；
+4. 每次训练后按 `docs/04` 出 fast/slow 与 band，按 `docs/07` 避坑。
+
+### 6.4 关于 Release 附件
+
+本仓库没有使用 GitHub Release/LFS：全部文件均 < 100 MB（最大 `model_*.pt` 6.9 MB），
+`MANIFEST.sha256` 覆盖全部文件，可直接 `git clone` 后校验：
+`sha256sum -c MANIFEST.sha256`（Windows：`Get-FileHash` 对照）。
+若后续需要附带完整 `runs/`（几十 GB），建议用 Release 资产或对象存储，不要直接进 git。

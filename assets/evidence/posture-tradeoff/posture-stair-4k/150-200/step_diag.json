@@ -1,0 +1,5 @@
+{"onnx": "150-200", "riser_height": 0.03, "x_end": 6.22, "x_max": 6.22, "root_z_max": 0.457, "advanced_past_riser": true, "climbed": true, "wheel_reached_step_top": [true, true, true, true], "mean_wheel_speed_rads": 5.48}
+{"onnx": "150-200", "riser_height": 0.05, "x_end": 6.17, "x_max": 6.17, "root_z_max": 0.457, "advanced_past_riser": true, "climbed": true, "wheel_reached_step_top": [true, true, true, true], "mean_wheel_speed_rads": 5.47}
+{"onnx": "150-200", "riser_height": 0.085, "x_end": 1.76, "x_max": 1.77, "root_z_max": 0.457, "advanced_past_riser": true, "climbed": true, "wheel_reached_step_top": [true, true, true, true], "mean_wheel_speed_rads": 6.92}
+{"onnx": "150-200", "riser_height": 0.17, "x_end": 2.99, "x_max": 2.99, "root_z_max": 0.461, "advanced_past_riser": true, "climbed": false, "wheel_reached_step_top": [false, false, false, false], "mean_wheel_speed_rads": 6.18}
+WROTE /tmp/step_diag/diag.json
