@@ -140,3 +140,37 @@ export HIM_RSL_PATH=<...>/rsl_rl
 `MANIFEST.sha256` 覆盖全部文件，可直接 `git clone` 后校验：
 `sha256sum -c MANIFEST.sha256`（Windows：`Get-FileHash` 对照）。
 若后续需要附带完整 `runs/`（几十 GB），建议用 Release 资产或对象存储，不要直接进 git。
+
+## 7. 2026-12-02 补充归档（HIMLoco 资产）
+
+本次补充**只新增目录/文件，没有改动原有结构**（旧权重、旧 runtime、旧 docs 均保留）：
+
+| 新增 | 内容 |
+|---|---|
+| `assets/weights/official-posture/` | 4 套**官方姿态**权重：`v72m_b3_h7`（7 cm，0.90）、`v72m_b4_h8`（8 cm）、**`v77_b3_h90`（9.0 cm，官方姿态最高过级）**、`v87_b6`（7 cm + 30% 平地，0.72）；每套含 ckpt/onnx/export.json/rc_min fast+slow/train_config/climb_200hz/band_report |
+| `assets/weights/{v35_best_50-75,v52b_75-100,v53_0-25}/` | 既有 17 cm 深蹲解的 ONNX 归档（补齐此前缺失的三套） |
+| `assets/official-ref/` | **官方楼梯参考轨迹**：`factory_stair_cycle_193050`（2.1 s 爬楼周期，50 Hz，q12+轮速+pitch）与 5–50 s 全长参考；均值与官方基准 §2 一致 |
+| `source/env/` | 地形库：`step_terrain_lib.py`（精确单级台阶）、`real_course_terrain_lib.py`（17 cm 真实课程） |
+| `source/scripts/` | 新增 `export_onnx.py`、`climb_record_ours.py`、`band_report.py` 与 v72m/v77/v87/v89/v90 launcher |
+| `runtime/himloco-20261202/` | 2026-12-02 的可运行代码快照（环境/训练/合同/导出/回放），**新增 d18d–d21**：鼻子上仰奖励、官方参考跟踪、70/30 地形混合、按地形命令采样、平地奖励缩放 |
+| `runtime/mjeval/band_report.py` | 姿态带回放报告工具 |
+| `docs/09-官方姿态爬楼阶段结论-20261202.md` | 官方姿态爬楼的可信阶梯（5–9 cm）与机制结论 |
+| `docs/10-平地楼梯混合训练经验-20261202.md` | 30% 平地混合的奖励设计、崩溃现象与修复（平地奖励缩放、航向屏蔽、lr/块节奏、best-checkpoint 误用） |
+| `docs/11-权重归档与验收-20261202.md` | 新权重索引、SHA、复现命令 |
+
+### 7.1 关键数字（官方姿态，精确单级台阶）
+
+| 高度 | 成功率 | band | root |
+|---|---|---|---|
+| 7 cm | **0.90** | 10/12 | 0.377 |
+| 8 cm | 0.59 | 8/12 | 0.371 |
+| **9.0 cm** | **0.57** | **9/12** | **0.370** |
+| 9.5 cm | 0.42（未过级） | 9/12 | 0.370 |
+
+- **官方姿态最高到 9.0 cm**；17 cm 真实课程仍 core 0/4；
+- 平地（同一套权重，MuJoCo 6 场景）：前进 2/2、侧移 +0.4 2/2、侧移 −0.4 0/2、转向 ±0.5 4/4、零速站立 0/1。
+
+### 7.2 引用纪律
+
+所有楼梯姿态/奖励结论均引用 `docs/03-官方楼梯步态基准.md` §2–§4（hip −0.177/+0.173/−0.171/+0.188、
+calf −1.42~−1.47、root 0.390、pitch −32.3°~+15.7°、单轮 6.4–6.9 cm、周期 0.43–0.57 s）。

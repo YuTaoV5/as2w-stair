@@ -1,0 +1,56 @@
+{
+ "source": "log_ori/20261130-193050_official-capture/low_capture_fast.log",
+ "window_s": [
+  5.0,
+  50.0
+ ],
+ "raw_hz": 500.0,
+ "policy_hz": 50,
+ "samples": 2250,
+ "slot_order": "0-2 FR, 3-5 FL, 6-8 RR, 9-11 RL, 12-15 wheels (official DDS)",
+ "model_order": [
+  "FL",
+  "FR",
+  "RL",
+  "RR"
+ ],
+ "q12_columns": [
+  "FL_hip",
+  "FL_thigh",
+  "FL_calf",
+  "FR_hip",
+  "FR_thigh",
+  "FR_calf",
+  "RL_hip",
+  "RL_thigh",
+  "RL_calf",
+  "RR_hip",
+  "RR_thigh",
+  "RR_calf"
+ ],
+ "q_means": {
+  "FL_hip": -0.17684093117713928,
+  "FL_thigh": 0.6768452525138855,
+  "FL_calf": -1.439365267753601,
+  "FR_hip": 0.17331992089748383,
+  "FR_thigh": 0.6820429563522339,
+  "FR_calf": -1.4740068912506104,
+  "RL_hip": -0.1711684614419937,
+  "RL_thigh": 0.7588287591934204,
+  "RL_calf": -1.4158276319503784,
+  "RR_hip": 0.18773922324180603,
+  "RR_thigh": 0.7704845666885376,
+  "RR_calf": -1.4385223388671875
+ },
+ "pitch_deg": {
+  "min": -32.284324645996094,
+  "max": 15.653646469116211,
+  "mean": -1.038899302482605
+ },
+ "wheel_dq_mean": {
+  "FL": 1.1939752101898193,
+  "FR": 1.1953411102294922,
+  "RL": 1.0521564483642578,
+  "RR": 0.8502767086029053
+ }
+}

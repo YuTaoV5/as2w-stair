@@ -1,0 +1,40 @@
+{
+  "ckpt": "runs/merge-v52b/75-100/model_100.pt",
+  "wheel_velocity_observation": "signed measured joint velocity",
+  "wheel_frame_indices_zero_based": [
+    37,
+    38,
+    39,
+    40
+  ],
+  "max_wheel_surface_speed_mps": 0.65,
+  "max_wheel_action_abs": 0.7558139534883722,
+  "leg_action_alpha": 0.6,
+  "wheel_velocity_scale": 0.05,
+  "obs_frame": 57,
+  "history": 6,
+  "hist_dim": 342,
+  "actor_in": 76,
+  "actions": 16,
+  "encoder_cmd_blind": true,
+  "masked_channels": 18,
+  "onnx_bytes": 1070353,
+  "onnx_sha256": "1f8b14932d7a963dd59ce5dca6276acbf668455663f651109b2132ef3421d8df",
+  "contract_deviations": {
+    "d1_nonwheel_collision": "base/hip/thigh/calf keep STL mesh collisions (upstream uses primitives)",
+    "d2_wheel_length": "cylinder L=0.051815 measured (upstream 0.045)",
+    "d3_gains": "legs kp55/kd2, wheels kp0/kd2.0 (upstream 40/40/40, kd1, wheel kd0.5)",
+    "d4_stance": "hip -/+0.15, thigh 0.60, calf -1.20; reset z 0.45593 (upstream hip0/0.8/-1.5, z0.45)",
+    "d5_base_height_target": "0.4290 (real stand-up at 55/2), upstream 0.4",
+    "d6_estimator_cmd_blind": "the HIM velocity encoder must NOT see the command channels",
+    "d7_contact_params": "Newton backend has no contact_offset/rest_offset/bounce_threshold",
+    "d9_terrain": "terrain aligned to upstream go2w_config (trimesh, 8x8 m, 10 rows x 20 cols, proportions 0.1/0.1/0.35/0.2/0.25, border 25 m, 0.005 m vertical, slope threshold 0.75, terrain friction 0.8/0.8) + upstream curriculum (init level 0-5, up if walked > 4 m, down if < 0.5*commanded distance) + 17x11 yaw-aligned height scan into the critic.  Speed deviations: horizontal_scale 0.2 m (upstream 0.1) and height scan every 2 steps (critic-only).  Residual: rough-slope sub-terrain is noise-only (Isaac Lab has no slope+noise primitive); discrete uses Isaac Lab's random-obstacle height field rather than IsaacGym's exact RNG",
+    "d10_dr_full": "DR (2026-11-27): kp/kd factors, payload mass (base, add U(-1,+2) kg, inertia recomputed), CoM (+-0.05 m), friction U(0.25,1.25) (64 buckets), push, disturbance, reset jitter, action delay, obs noise.  mass/CoM/friction use the official ManagerTermBase terms instantiated directly -- the mdp.* FUNCTION form is not callable in this Lab build (they are ManagerTermBase classes) and DirectRLEnv has no EventManager.  Runs before 2026-11-27 15:00 only had kp/kd (see pre-DR run configs).",
+    "d11_sim2sim_mjcf": "MuJoCo MJCF for sim2sim is derived from the inherited as2w_v41_26kg_cylwheel.xml: base_link mass 10.58->12.092 (adds JT128 0.5 kg that MuJoCo gave 0 mass), actuators -> motor (PD in python), armature 0.01->0, frictionloss -> 0, 153 robot body-pair excludes. Isaac side has wheel = STL mesh + cylinder collision; the MJCF has cylinder only (see d12)",
+    "d12_delay_coverage": "upstream legged_robot.py:91-95 delays actions only at SUB-STEP granularity (0-15 ms). The real robot's end-to-end delay is 40-80 ms (2-4 policy beats). Measured: with 2 beats (40 ms) injected, zero-command tilt p95 goes 2.59 deg -> 31.62 deg. The strict port reproduces the upstream training gap; it is a property of the upstream CONTRACT, not of this implementation",
+    "d13_wheel_collision_repr": "Isaac side: the wheel link carries BOTH an STL mesh collision and the cylinder (d2). The MuJoCo MJCF carries only the cylinder. The two sides are therefore not collision-representation-equivalent; this is a known sim2sim deviation",
+    "d14_step_rewards": "v2 optional (cfg.step_rewards=True): four step/leg-lift terms ported from robot_lab Go2 rough (feet_air_time 8.0/threshold 0.08 s, feet_air_time_variance -0.5, feet_height_air -5.0 with target -0.30 m in body frame, feet_gait 0.3 diagonal).  The Go2 feet_height_body foot-velocity gate is replaced by a contact gate because a rolling wheel has high xy speed while grounded.  Upstream HIMLoco has no lift reward, so this is a deliberate deviation and a new policy version",
+    "d15_stair_rewards": "v3 (cfg.stair_rewards=True): w1w_2-style landing/stall/contact-loss rewards (supported_stair_progress +0.5 per four-wheel riser, stair_stall -0.5, wheel_contact_loss -0.2).  feet_air_time/feet_height_air/feet_gait are disabled. Stair geometry from the same MeshInvertedPyramidStairs config (platform half 1.295 m, tread 0.295 m, 9 steps); progress is per-wheel first landing on a higher riser, rewarded only when grounded (contact >1 N and wheel centre near the local tread)"
+  },
+  "parity_max_abs_err": 2.1457672119140625e-06
+}
